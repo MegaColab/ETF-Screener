@@ -1,6 +1,6 @@
 {
  "version": 2,
- "updated": "2026-11-17T04:11:17.870Z",
+ "updated": "2026-12-22T09:42:35.888Z",
  "lists": {
   "core": {
    "REIT": {
@@ -285,6 +285,20 @@
      "ret1y": -10.14,
      "yld": 5.91,
      "as_of": "2026-10-30"
+    }
+   },
+   "VBTC": {
+    "added": "2026-12-22",
+    "note": "",
+    "snap": {
+     "name": "VanEck Bitcoin ETF",
+     "category": "Crypto Assets",
+     "type": "ETF",
+     "fum": 252.30056000000002,
+     "mer": 0.45,
+     "ret1y": -35.25,
+     "yld": 0,
+     "as_of": "2026-11-30"
     }
    }
   }
