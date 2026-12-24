@@ -2,7 +2,7 @@
 
 Live site: **https://megacolab.github.io/ETF-Screener/**
 
-A static screener for ASX-listed ETFs/ETPs with AUM of A$100M or more. Filter by search (ticker or name), minimum AUM, maximum MER, minimum yield, category and product type. Each ticker links to its TradingView symbol page.
+A static screener for ASX-listed ETFs/ETPs with AUM of A$100M or more. Filter by search (ticker or name), minimum AUM, maximum MER, minimum yield, category and product type. Each ticker opens in the owner's charts app; the small TV link opens its TradingView symbol page.
 
 Data source: the ASX Investment Products monthly Excel report (sheet "Spotlight ETP List"). Fields: ticker, type, name, ASX category, AUM (A$m), MER, 1Y total return, distribution yield.
 
