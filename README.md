@@ -44,7 +44,7 @@ Any one of these:
 
 1. Ask Claude: "update". It pulls the latest ASX report and commits the new `data.csv`.
 2. Use the Gemini prompt in `docs/`.
-3. Manually: download the latest Excel from the [ASX monthly reports page](https://www.asx.com.au/issuers/investment-products/asx-investment-products-monthly-report), open the site, expand "Update the data", choose the .xlsx, click "Copy data.csv", then on GitHub open `data.csv`, Edit, paste over everything, Commit.
+3. Yourself, from the site: download the latest Excel from the [ASX monthly reports page](https://www.asx.com.au/issuers/investment-products/asx-investment-products-monthly-report), open the site, click **Unlock editing** (see below), expand "Update the data", choose the .xlsx, then click **Save to site**. The page checks that the file is newer than the saved data, then commits `data.csv`; the live site updates in about a minute (refresh after that). Until you click Save to site, the import is only shown in your browser tab and a refresh goes back to the saved data. "Copy data.csv" is just a manual backup.
 
 The ASX posts each report around the 10th-15th of the following month.
 

@@ -164,11 +164,12 @@ input.note.tag{min-width:110px;width:130px}
       <ol>
         <li>Download the latest <b>Excel</b> report from the <a href="https://www.asx.com.au/issuers/investment-products/asx-investment-products-monthly-report" target="_blank" rel="noopener noreferrer">ASX Investment Products monthly reports</a> page.</li>
         <li>Choose it below (a .xlsx from the ASX, or an existing data.csv).</li>
-        <li>Click <b>Copy data.csv</b> to keep the refreshed file, or just ask Claude to "update".</li>
+        <li>Click <b>Save to site</b> to publish it for everyone (needs <i>Unlock editing</i>; the site updates in about a minute). Until you save, the import is only shown in this browser tab and a page refresh goes back to the saved data. <b>Copy data.csv</b> is only a manual backup. Or just ask Claude to "update".</li>
       </ol>
       <div class="improw">
         <input id="file" type="file" accept=".xlsx,.csv,text/csv">
         <label>Keep products with AUM ≥ A$ <input id="keepmin" type="number" min="0" step="50" value="100" style="width:90px"> m</label>
+        <button class="btn" id="save" type="button" disabled>Save to site</button>
         <button class="btn" id="cp" type="button" disabled>Copy data.csv</button>
       </div>
       <div id="impstatus" role="status" aria-live="polite"></div>
@@ -622,19 +623,41 @@ $('#copylink').addEventListener('click', () => copyText(location.origin + locati
 let imported = null;
 $('#file').addEventListener('change', async e => {
   const f = e.target.files[0], st = $('#impstatus'); if (!f) return;
-  st.textContent = 'Reading ' + f.name + '…'; $('#cp').disabled = true;
+  st.textContent = 'Reading ' + f.name + '…'; $('#cp').disabled = true; $('#save').disabled = true;
   try {
     const keep = num($('#keepmin').value) ?? 100;
     imported = /\.csv$/i.test(f.name) ? parseCSV(await f.text()) : await readXlsx(await f.arrayBuffer(), keep);
     setData(imported.rows, imported.meta);
-    $('#cp').disabled = false;
-    st.textContent = `Loaded ${imported.rows.length} products (as of ${fmtDate(imported.meta.as_of) || 'unknown date'}). Showing the imported data now. Click Copy data.csv to keep it.`;
+    $('#cp').disabled = false; $('#save').disabled = false;
+    st.textContent = `Loaded ${imported.rows.length} products (as of ${fmtDate(imported.meta.as_of) || 'unknown date'}). Showing the imported data in this tab only. Click Save to site to publish it; a refresh before then goes back to the saved data.`;
   } catch (err) { imported = null; st.textContent = 'Import failed: ' + err.message; }
 });
 $('#cp').addEventListener('click', async () => {
   if (!imported) return;
   try { await navigator.clipboard.writeText(toCSV(imported.rows, imported.meta)); $('#impstatus').textContent = 'data.csv copied to the clipboard.'; }
-  catch (e) { $('#impstatus').textContent = 'Copy was blocked by the browser. Try Download instead.'; }
+  catch (e) { $('#impstatus').textContent = 'Copy was blocked by the browser.'; }
+});
+$('#save').addEventListener('click', async () => {
+  const st = $('#impstatus'), btn = $('#save'); if (!imported) return;
+  if (!canEdit) { openUnlock('Unlock editing with your GitHub token, then click Save to site again.'); st.textContent = 'Saving needs Unlock editing first.'; return; }
+  if (!imported.meta.as_of) { st.textContent = 'Not saved: this file has no as-of date, so it cannot be checked against the live data.'; return; }
+  btn.disabled = true; st.textContent = 'Saving to the site…';
+  const url = `${API}/contents/data.csv`, h = {Accept: 'application/vnd.github+json', Authorization: 'Bearer ' + token};
+  try {
+    const g = await fetch(`${url}?ref=main&_=${Date.now()}`, {headers: h, cache: 'no-store'});
+    if (g.status === 401) { lockOut(); throw new Error('GitHub rejected the token. Unlock editing again.'); }
+    if (!g.ok) throw new Error('could not read the saved data (HTTP ' + g.status + ')');
+    const cur = await g.json(), live = parseCSV(b64d(cur.content)).meta.as_of || '';
+    if (live && imported.meta.as_of < live) throw new Error(`the saved data is newer (${fmtDate(live)}) than this file (${fmtDate(imported.meta.as_of)})`);
+    if (live && imported.meta.as_of === live) { st.textContent = `Already saved: the site data is already as of ${fmtDate(live)}.`; btn.disabled = false; return; }
+    const mon = new Date(imported.meta.as_of + 'T00:00:00Z').toLocaleDateString('en-AU', {month: 'long', year: 'numeric', timeZone: 'UTC'});
+    const r = await fetch(url, {method: 'PUT', headers: {...h, 'Content-Type': 'application/json'}, body: JSON.stringify({message: 'Update ASX ETF data to ' + mon, content: b64e(toCSV(imported.rows, imported.meta)), sha: cur.sha, branch: 'main'})});
+    if (r.status === 401 || r.status === 403) { if (r.status === 401) lockOut(); throw new Error(r.status === 401 ? 'GitHub rejected the token. Unlock editing again.' : 'the token cannot write to this repo (it needs Contents: Read and write)'); }
+    if (r.status === 409 || r.status === 422) throw new Error('the file changed while saving. Click Save to site again.');
+    if (!r.ok) throw new Error('GitHub returned HTTP ' + r.status);
+    st.textContent = `Saved ✓ (${imported.rows.length} products, as of ${fmtDate(imported.meta.as_of)}). The live site updates in about a minute: wait, then refresh the page.`;
+  } catch (err) { st.textContent = 'Not saved: ' + err.message; }
+  btn.disabled = false;
 });
 
 /* ---------- boot ---------- */
